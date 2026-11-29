@@ -242,10 +242,13 @@ export function flairText(stats: PlayerStats): string {
   return `🔦 Keeper · ${stats.played} lit`;
 }
 
-/** Spoiler-free share text, Wordle-style. */
-export function shareText(dayNo: number, label: string, r: DayResult, par: number, streak: number): string {
+/** Spoiler-free share text, Wordle-style. Omit keeper line when rank is unset (preview / guest). */
+export function shareText(dayNo: number, label: string, r: DayResult, par: number, streak: number, opts?: { preview?: boolean }): string {
   const stars = '★'.repeat(r.stars) + '☆'.repeat(3 - r.stars);
   const t = `${Math.floor(r.ms / 60000)}:${String(Math.floor((r.ms % 60000) / 1000)).padStart(2, '0')}`;
   const head = dayNo > 0 ? `Lightkeeper #${dayNo}` : label;
-  return `${head} ${stars}\n🪞 ${r.mirrors} mirrors (par ${par}) · ⏱ ${t}${streak > 1 ? ` · 🔥 ${streak}` : ''}\nI was keeper #${r.rank} to light the harbor tonight.`;
+  const body = `${head} ${stars}\n🪞 ${r.mirrors} mirrors (par ${par}) · ⏱ ${t}${streak > 1 ? ` · 🔥 ${streak}` : ''}`;
+  if (r.rank > 0) return `${body}\nI was keeper #${r.rank} to light the harbor tonight.`;
+  if (opts?.preview) return `${body}\nPreview · spoiler-free result.`;
+  return body;
 }

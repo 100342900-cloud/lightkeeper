@@ -11,7 +11,7 @@ Built on **Devvit Web** (Reddit Developer Platform) for Reddit's *Game of the Da
 3. **Light every lantern** 🏮. Rocks block the beam. Fixed mirrors can't be moved. Prisms 💎 split the beam in two.
 4. You have a small mirror budget. Use as few mirrors as possible: **par** is the true minimum, checked by the solver.
    - ★★★ = par · ★★ = par + 1 · ★ = any solution
-5. When the last lantern lights, you get your result card. It shows your stars, time, your keeper number tonight, how many mirrors the community needed, your streak and the top keepers.
+5. When the last lantern lights, you get your result card. It shows your stars, time, your keeper number tonight, Tonight’s harbor progress, your streak and the top keepers.
 
 ### Daily rhythm
 | Day | Harbor | New idea |
@@ -35,7 +35,6 @@ Puzzles are generated from the date with a seeded generator and verified by an e
   🪞 4 mirrors (par 4) · ⏱ 1:12 · 🔥 3-day streak
   Keeper #42 to light the harbor tonight.
   ```
-- **Community histogram:** see how many mirrors everyone else needed. That gives the comments something to talk about ("how did you do it in 3?!").
 - **Workshop (UGC):** build your own harbor with lanterns, rocks, prisms, fixed mirrors and up to two lighthouses, set a mirror budget, and test it. The server's solver checks that it's solvable and computes the par. Then publish it as a new post under your name, with its own leaderboard.
 
 ## Replay and polish
