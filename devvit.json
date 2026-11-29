@@ -4,26 +4,64 @@
   "post": {
     "dir": "dist/client",
     "entrypoints": {
-      "default": { "inline": true, "entry": "splash.html", "height": "tall" },
-      "game": { "entry": "game.html" }
+      "default": {
+        "inline": true,
+        "entry": "splash.html",
+        "height": "tall"
+      },
+      "game": {
+        "entry": "game.html"
+      }
     }
   },
-  "server": { "dir": "dist/server", "entry": "index.cjs" },
+  "server": {
+    "dir": "dist/server",
+    "entry": "index.cjs"
+  },
   "permissions": {
-    "reddit": { "enable": true, "asUser": ["SUBMIT_COMMENT", "SUBMIT_POST"] },
+    "reddit": {
+      "enable": true,
+      "asUser": [
+        "SUBMIT_COMMENT",
+        "SUBMIT_POST"
+      ]
+    },
     "redis": true
   },
   "menu": {
     "items": [
-      { "label": "Lightkeeper: post today's puzzle", "description": "Create today's daily Lightkeeper post", "location": "subreddit", "forUserType": "moderator", "endpoint": "/internal/menu/post-daily" },
-      { "label": "Lightkeeper: post the Workshop", "description": "Create a Workshop post where players build puzzles", "location": "subreddit", "forUserType": "moderator", "endpoint": "/internal/menu/post-workshop" }
+      {
+        "label": "Lightkeeper: post today's puzzle",
+        "description": "Create today's daily Lightkeeper post",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/post-daily"
+      },
+      {
+        "label": "Lightkeeper: post the Workshop",
+        "description": "Create a Workshop post where players build puzzles",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/post-workshop"
+      }
     ]
   },
-  "triggers": { "onAppInstall": "/internal/triggers/on-app-install" },
+  "triggers": {
+    "onAppInstall": "/internal/triggers/on-app-install"
+  },
   "scheduler": {
     "tasks": {
-      "daily-post": { "endpoint": "/internal/scheduler/daily-post", "cron": "1 0 * * *" }
+      "daily-post": {
+        "endpoint": "/internal/scheduler/daily-post",
+        "cron": "1 0 * * *"
+      }
     }
   },
-  "scripts": { "dev": "vite build --watch", "build": "vite build" }
+  "scripts": {
+    "dev": "vite build --watch",
+    "build": "vite build"
+  },
+  "dev": {
+    "subreddit": "lightkeeper_daily_dev"
+  }
 }
