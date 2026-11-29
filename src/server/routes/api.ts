@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import { context, redis, reddit } from '@devvit/web/server';
 import type { ArchiveResponse, InitResponse, PostKind, PublishRequest, PublishResponse, ShareRequest, ShareResponse, SolveRequest, SolveResponse, ValidateResponse } from '../../shared/api';
-import { boardKey, flairText, getArchive, getCommunity, getResult, getStats, liveStreak, loadPuzzle, publishCustom, submitSolve, todayKey, validDay, type Store } from '../core/game';
+import { boardKey, flairText, getArchive, getCommunity, getResult, getStats, liveStreak, loadPuzzle, previewSolve, publishCustom, submitSolve, todayKey, validDay, type Store } from '../core/game';
 import { validateCustom, type Puzzle } from '../../shared/puzzle';
 
 export const api = new Hono();
@@ -49,9 +49,14 @@ api.get('/init', async (c) => {
 
 api.post('/solve', async (c) => {
   const username = await reddit.getCurrentUsername();
-  if (!username) return c.json<SolveResponse>({ type: 'rejected', reason: 'Log in to save your light and streak.' });
   const body = await c.req.json<SolveRequest>();
   const post = withDate(postKind(), body.date);
+  if (!username) {
+    const g = await previewSolve(store, post, body.placement ?? {}, Number(body.ms) || 0);
+    if (!g.ok) return c.json<SolveResponse>({ type: 'rejected', reason: g.reason });
+    const community = await getCommunity(store, boardKey(post), avatar);
+    return c.json<SolveResponse>({ type: 'solved', result: g.result, stats: await getStats(store, null), community, improved: false, guest: true });
+  }
   const res = await submitSolve(store, post, username, body.placement ?? {}, Number(body.ms) || 0);
   if (!res.ok) return c.json<SolveResponse>({ type: 'rejected', reason: res.reason });
   if (res.firstToday && context.subredditName) {
@@ -99,6 +104,7 @@ api.post('/publish', async (c) => {
     postData: { kind: 'ugc', key: res.key },
     runAs: 'USER',
     userGeneratedContent: { text: `Custom Lightkeeper puzzle "${safeTitle}" by u/${username}` },
+    textFallback: { text: `Keeper's Challenge "${safeTitle}" (par ${res.par}): bend the lighthouse beam with mirrors to light every lantern. Open this post on new Reddit or the app to play.` },
   });
   return c.json<PublishResponse>({ type: 'published', url: `https://www.reddit.com${post.permalink}`, par: res.par });
 });

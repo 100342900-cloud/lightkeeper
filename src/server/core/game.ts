@@ -153,6 +153,14 @@ export async function getResult(store: Store, key: string, user: string | null):
   return { ...r, rank: (rank ?? 0) + 1 };
 }
 
+/** Logged-out players still get a verified result card (stars, community histogram); nothing is saved. */
+export async function previewSolve(store: Store, post: PostKind, placement: Placement, ms: number): Promise<{ ok: false; reason: string } | { ok: true; result: DayResult }> {
+  const { puzzle } = await loadPuzzle(store, post);
+  if (!isSolved(puzzle, placement)) return { ok: false, reason: 'Some lanterns are still dark.' };
+  const mirrors = Object.keys(placement).length;
+  return { ok: true, result: { mirrors, ms: Math.max(1000, Math.min(Math.round(ms), 24 * 3600 * 1000)), stars: starsFor(puzzle.par, mirrors), rank: 0, placement } };
+}
+
 export async function submitSolve(
   store: Store,
   post: PostKind,

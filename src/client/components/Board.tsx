@@ -13,12 +13,13 @@ type Props = {
   editor?: boolean;
   onEdge?: (x: number, y: number) => void; // editor: clicking the margin places a lighthouse
   compact?: boolean;
+  reveal?: boolean; // result screen: draw the winning route as a travelling glow
   popCells?: Set<number>; // lanterns that just lit (get a little bounce)
 };
 
 const lanternPath = 'M-14,-18 L14,-18 L18,14 L-18,14 Z';
 
-export function Board({ puzzle, placement, won, hintCell, onCell, editor, onEdge, compact, popCells }: Props) {
+export function Board({ puzzle, placement, won, hintCell, onCell, editor, onEdge, compact, popCells, reveal }: Props) {
   const tr = useMemo(() => trace(puzzle, placement), [puzzle, placement]);
   const W = puzzle.w * CELL + MARGIN * 2;
   const H = puzzle.h * CELL + MARGIN * 2;
@@ -110,9 +111,9 @@ export function Board({ puzzle, placement, won, hintCell, onCell, editor, onEdge
       })}
 
       {/* beam */}
-      <g className="beam" pointerEvents="none">
-        <path d={beamD} stroke="#f2b84b" strokeOpacity="0.35" strokeWidth="26" strokeLinecap="round" fill="none" filter="url(#softglow)" />
-        <path d={beamD} stroke="#f5cc7a" strokeWidth="10" strokeLinecap="round" fill="none" filter="url(#glow)" />
+      <g className={`beam ${reveal ? 'reveal' : ''}`} pointerEvents="none">
+        <path d={beamD} stroke="#f2b84b" strokeOpacity="0.35" strokeWidth="26" strokeLinecap="round" fill="none" filter="url(#softglow)" pathLength={1} />
+        <path d={beamD} stroke="#f5cc7a" strokeWidth="10" strokeLinecap="round" fill="none" filter="url(#glow)" pathLength={1} />
         <path d={beamD} stroke="#fff4d6" strokeWidth="3.5" strokeLinecap="round" fill="none" className="beamCore" />
       </g>
 
@@ -124,8 +125,8 @@ export function Board({ puzzle, placement, won, hintCell, onCell, editor, onEdge
           if (c.t === 'rock')
             return (
               <g key={i} transform={`translate(${x},${y})`}>
-                <path d="M-34,22 L-26,-12 L-6,-30 L18,-24 L34,4 L28,26 Z" fill="#34454f" stroke="#566a74" strokeWidth="4" strokeLinejoin="round" />
-                <path d="M-26,-12 L-6,-30 L18,-24 L4,-6 Z" fill="#566a74" />
+                <path d="M-34,22 L-26,-12 L-6,-30 L18,-24 L34,4 L28,26 Z" fill="#3c5360" stroke="#8aa0aa" strokeWidth="4" strokeLinejoin="round" />
+                <path d="M-26,-12 L-6,-30 L18,-24 L4,-6 Z" fill="#6f8793" />
               </g>
             );
           if (c.t === 'lantern') {
@@ -135,7 +136,7 @@ export function Board({ puzzle, placement, won, hintCell, onCell, editor, onEdge
                 {on && <circle r="44" fill="#f2b84b" opacity="0.35" filter="url(#softglow)" className="halo" />}
                 <rect x="-3" y="14" width="6" height="22" rx="3" fill="#6c8089" />
                 <path d="M-10,-26 L10,-26 L6,-34 L-6,-34 Z" fill="#90a3ab" />
-                <path d={lanternPath} fill={on ? 'url(#lampLit)' : '#1c2e3e'} stroke={on ? '#f7d896' : '#5b7380'} strokeWidth="4" strokeLinejoin="round" />
+                <path d={lanternPath} fill={on ? 'url(#lampLit)' : '#2a4254'} stroke={on ? '#f7d896' : '#8aa3ae'} strokeWidth="4" strokeLinejoin="round" />
                 <path d="M-18,14 L18,14 L14,20 L-14,20 Z" fill="#90a3ab" />
                 {!on && <circle r="4" cy="-2" fill="#5b7380" />}
               </g>
@@ -144,8 +145,11 @@ export function Board({ puzzle, placement, won, hintCell, onCell, editor, onEdge
           if (c.t === 'prism')
             return (
               <g key={i} transform={`translate(${x},${y})`}>
-                <path d="M0,-34 L30,0 L0,34 L-30,0 Z" fill="#7bb8ad" fillOpacity="0.35" stroke="#bfe6df" strokeWidth="4" strokeLinejoin="round" />
-                <path d="M0,-34 L30,0 L0,0 Z" fill="#ffffff" fillOpacity="0.25" />
+                <path d="M0,-34 L30,0 L0,34 L-30,0 Z" fill="#7bb8ad" fillOpacity="0.28" stroke="#bfe6df" strokeWidth="4" strokeLinejoin="round" />
+                <path d="M0,-34 L30,0 L0,0 Z" fill="#ffffff" fillOpacity="0.3" />
+                <path d="M0,0 L30,0 L0,34 Z" fill="#f2b84b" fillOpacity="0.35" />
+                <path d="M-30,0 L0,0 L0,-34 Z" fill="#7bb8ad" fillOpacity="0.55" />
+                <path d="M-30,0 L0,0 L0,34 Z" fill="#26384a" fillOpacity="0.4" />
               </g>
             );
           const m = c.t === 'mirror' ? c.m : placement[i];
@@ -183,13 +187,14 @@ export function Board({ puzzle, placement, won, hintCell, onCell, editor, onEdge
         const rot = s.dir * 90; // lamp faces the beam direction
         return (
           <g key={k} transform={`translate(${x},${y})`} pointerEvents="none" className="lighthouse">
-            <g transform={`rotate(${rot}) translate(0,10) rotate(${-rot})`}>
-              <circle r="34" fill="#f5cc7a" opacity="0.25" filter="url(#softglow)" />
+            <g transform={`rotate(${rot}) translate(0,8) rotate(${-rot}) scale(1.25)`}>
+              <circle r="40" cy="-20" fill="#f5cc7a" opacity="0.4" filter="url(#softglow)" />
               <path d="M-16,30 L-11,-14 L11,-14 L16,30 Z" fill="#efe6d2" stroke="#bdb39b" strokeWidth="3" />
               <path d="M-14,16 L14,16 L13,6 L-13,6 Z" fill="#c8553d" />
               <path d="M-13,-2 L13,-2 L12,-10 L-12,-10 Z" fill="#c8553d" />
               <rect x="-12" y="-28" width="24" height="14" rx="3" fill="#f5cc7a" stroke="#fbe9bd" strokeWidth="2" />
               <path d="M-15,-28 L0,-40 L15,-28 Z" fill="#26384a" />
+              <path d="M-6,-14 L-5,-28 L5,-28 L6,-14 Z" fill="#fff4d6" opacity="0.8" />
             </g>
           </g>
         );

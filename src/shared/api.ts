@@ -37,7 +37,7 @@ export type InitResponse = {
 
 export type SolveRequest = { placement: Placement; ms: number; date?: string };
 export type SolveResponse =
-  | { type: 'solved'; result: DayResult; stats: PlayerStats; community: Community; improved: boolean }
+  | { type: 'solved'; result: DayResult; stats: PlayerStats; community: Community; improved: boolean; guest?: boolean }
   | { type: 'rejected'; reason: string };
 
 export type ShareRequest = { text: string };

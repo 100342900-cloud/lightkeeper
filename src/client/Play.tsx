@@ -5,7 +5,7 @@ import { BackIcon, ClearIcon, LanternIcon, MirrorIcon, SoundIcon, UndoIcon } fro
 import { lanternCount, trace, isSolved, type Placement } from '../shared/puzzle';
 import type { InitResponse, SolveResponse } from '../shared/api';
 import { api } from './lib/api';
-import { fmtTime } from './lib/format';
+import { fmtTime, twist } from './lib/format';
 import { setSound, sfx, soundOn } from './lib/sound';
 
 type Props = { data: InitResponse; onSolved: (r: Extract<SolveResponse, { type: 'solved' }>, placement: Placement) => void; onBack?: (() => void) | undefined };
@@ -169,6 +169,8 @@ export function Play({ data, onSolved, onBack }: Props) {
         </span>
         <span className="chip muted">par {puzzle.par}</span>
       </div>
+
+      <p className="twist">{twist(puzzle)}</p>
 
       <div className="boardWrap">
         <Board puzzle={puzzle} placement={placement} won={won} hintCell={hintCell} onCell={tap} popCells={pop} />

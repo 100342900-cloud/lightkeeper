@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dayPuzzle, getArchive, getStats, pickCommunityHarbor, publishCustom, setClock, submitSolve, validDay, loadPuzzle } from '../src/server/core/game.ts';
+import { dayPuzzle, previewSolve, getArchive, getStats, pickCommunityHarbor, publishCustom, setClock, submitSolve, validDay, loadPuzzle } from '../src/server/core/game.ts';
 import { makeStore } from '../preview/memstore.ts';
 import { solve, type Puzzle, type Cell } from '../src/shared/puzzle.ts';
 
@@ -100,4 +100,18 @@ test('archive lists finished days newest first with the player result; dates are
   assert.equal(validDay('2026-11-01', '2026-12-04'), false); // before launch
   assert.equal(validDay('x', '2026-12-04'), false);
   assert.equal(validDay('2026-12-04; drop', '2026-12-04'), false);
+});
+
+test('guest preview verifies but saves nothing; all three star tiers are reachable on dailies', async () => {
+  const s = makeStore();
+  at('2026-12-03');
+  const { puzzle } = await dayPuzzle(s, '2026-12-03');
+  assert.equal(puzzle.budget, puzzle.par + 2);
+  const sol = solve(puzzle, puzzle.par)!;
+  const g = await previewSolve(s, { kind: 'daily', date: '2026-12-03' }, sol, 8000);
+  assert.ok(g.ok && g.result.stars === 3 && g.result.rank === 0);
+  assert.equal((await getArchive(s, null, '2026-12-04')).find((e) => e.date === '2026-12-03')?.keepers, 0);
+  assert.equal((await getStats(s, null)).played, 0);
+  const bad = await previewSolve(s, { kind: 'daily', date: '2026-12-03' }, {}, 8000);
+  assert.equal(bad.ok, false);
 });

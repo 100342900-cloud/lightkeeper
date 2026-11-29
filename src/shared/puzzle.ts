@@ -311,7 +311,7 @@ function tryGenerate(id: string, r: DayRecipe, rnd: () => number): Puzzle | null
   if (par < Math.max(1, r.mirrors - 1)) return null; // too easy: reject
   if (solve(p, 0)) return null;
   if (countSolutions(p, par, r.maxSolutions + 1) > r.maxSolutions) return null;
-  return { ...p, par, budget: par + 1 };
+  return { ...p, par, budget: par + 2 }; // par+2 so every star tier is reachable: par=3★, par+1=2★, par+2=1★
 }
 
 function reflectFor(from: Dir, to: Dir): '/' | '\\' {
@@ -327,7 +327,7 @@ export function validateCustom(p: Puzzle): { ok: true; par: number } | { ok: fal
   if (n < 1) return { ok: false, reason: 'Add at least one lantern' };
   if (n > 8) return { ok: false, reason: 'Too many lanterns (max 8)' };
   if (p.budget < 1 || p.budget > 6) return { ok: false, reason: 'Mirror budget must be 1–6' };
-  const best = solve(p, p.budget, 1_500_000);
+  const best = solve(p, p.budget, 250_000);
   if (!best) return { ok: false, reason: 'No solution within the mirror budget' };
   const par = Object.keys(best).length;
   if (par === 0) return { ok: false, reason: 'Already lit without mirrors — make it trickier' };

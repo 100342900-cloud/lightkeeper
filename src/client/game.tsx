@@ -12,7 +12,7 @@ import { Play } from './Play';
 import { Result } from './Result';
 import { Workshop } from './Workshop';
 
-type Done = { result: DayResult; stats: PlayerStats; community: Community; placement: Placement };
+type Done = { result: DayResult; stats: PlayerStats; community: Community; placement: Placement; guest?: boolean };
 type View = 'play' | 'result' | 'archive';
 
 export const App = () => {
@@ -62,6 +62,7 @@ export const App = () => {
         community={done.community}
         placement={done.placement}
         workshopUrl={data.workshopUrl}
+        guest={done.guest}
         onReplay={() => setView('play')}
         onArchive={canArchive ? () => setView('archive') : undefined}
       />
@@ -71,7 +72,7 @@ export const App = () => {
       key={round + (view === 'play' && done ? 'r' : '')}
       data={data}
       onSolved={(r, p) => {
-        setDone({ result: r.result, stats: r.stats, community: r.community, placement: p });
+        setDone({ result: r.result, stats: r.stats, community: r.community, placement: p, guest: !!r.guest });
         setView('result');
       }}
       onBack={done ? () => setView('result') : canArchive ? () => setView('archive') : undefined}

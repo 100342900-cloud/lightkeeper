@@ -483,8 +483,8 @@ button:disabled {
   }
 }
 .miniBoard {
-  width: 62%;
-  max-width: 260px;
+  width: 54%;
+  max-width: 220px;
   margin: 0 auto;
 }
 .card {
@@ -829,4 +829,47 @@ button:disabled {
 .statsRow span {
   display: block;
   margin-top: 2px;
+}
+
+.twist {
+  margin: 2px 0 0;
+  text-align: center;
+  font-size: 13px;
+  color: var(--amber);
+}
+.beam.reveal path:nth-child(-n + 2) {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: draw 1.5s ease-out 0.25s forwards;
+}
+.beam.reveal .beamCore {
+  opacity: 0;
+  animation: flow 0.9s linear infinite, fadein 0.4s ease-out 1.5s forwards;
+}
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes fadein {
+  to {
+    opacity: 1;
+  }
+}
+.guest {
+  text-align: center;
+  font-size: 13px;
+  color: var(--amber);
+  margin: 0;
+}
+.toggle {
+  width: 100%;
+  background: transparent;
+  border: 0;
+  color: var(--foam);
+  display: flex;
+  justify-content: space-between;
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
 }
