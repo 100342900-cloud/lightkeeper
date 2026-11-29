@@ -21,6 +21,8 @@ export const Splash = () => {
   const [d, setD] = useState<InitResponse | null>(null);
   useEffect(() => {
     api.init().then(setD).catch(() => undefined);
+    // Warm the cache for the expanded view so the first tap on "Light the harbor" opens instantly.
+    for (const u of ['/game.html', '/game.js', '/jsx-runtime.js', '/jsx-runtime.css']) fetch(u).catch(() => undefined);
   }, []);
   const keepers = d?.community.keepers ?? 0;
   const litWindows = Math.min(WINDOWS.length, Math.round((keepers / (d?.community.goal ?? 100)) * WINDOWS.length) + (keepers > 0 ? 1 : 0));

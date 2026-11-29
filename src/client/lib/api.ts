@@ -8,10 +8,24 @@ const post = async <T,>(path: string, body: unknown): Promise<T> => {
 };
 
 export const api = {
+  // The first call into a cold app can be slow: time out and retry instead of hanging on a spinner.
   init: async (date?: string): Promise<InitResponse> => {
-    const r = await fetch(date ? `/api/init?date=${encodeURIComponent(date)}` : '/api/init');
-    if (!r.ok) throw new Error(`HTTP ${r.status}`);
-    return (await r.json()) as InitResponse;
+    const url = date ? `/api/init?date=${encodeURIComponent(date)}` : '/api/init';
+    let last: unknown;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const ctl = new AbortController();
+      const t = setTimeout(() => ctl.abort(), 8000);
+      try {
+        const r = await fetch(url, { signal: ctl.signal });
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return (await r.json()) as InitResponse;
+      } catch (e) {
+        last = e;
+      } finally {
+        clearTimeout(t);
+      }
+    }
+    throw last;
   },
   solve: (placement: Placement, ms: number, date?: string) => post<SolveResponse>('/api/solve', { placement, ms, ...(date ? { date } : {}) }),
   archive: async (): Promise<ArchiveResponse> => {

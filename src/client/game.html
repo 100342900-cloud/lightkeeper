@@ -2,14 +2,20 @@
 <html lang="en" class="h-full">
   <head>
     <meta charset="UTF-8" />
-    <meta
-      name="viewport"
-      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
-    />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#0e1c2a" />
     <title>Lightkeeper</title>
+    <!-- First paint must not depend on JS or the main stylesheet: dark canvas + a tiny CSS-only lamp. -->
+    <style>
+      html,body{margin:0;height:100%;background:#0e1c2a;color:#ece5d2}
+      .boot{height:100%;display:grid;place-items:center;align-content:center;gap:14px;font:600 14px system-ui,sans-serif;color:#8ea3aa}
+      .boot i{width:34px;height:34px;border-radius:50%;border:3px solid #ffffff22;border-top-color:#f2b84b;animation:b .9s linear infinite}
+      @keyframes b{to{transform:rotate(360deg)}}
+    </style>
   </head>
   <body class="h-full">
-    <div id="root" class="h-full"></div>
+    <div id="root" class="h-full"><div class="boot"><i></i><span>Lighting the lamp…</span></div></div>
     <script type="module" src="game.tsx"></script>
   </body>
 </html>

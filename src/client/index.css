@@ -873,3 +873,15 @@ button:disabled {
   font: inherit;
   font-weight: 600;
 }
+
+.boot {
+  display: grid;
+  gap: 14px;
+  justify-items: center;
+  color: var(--mist);
+  font-weight: 600;
+  font-size: 14px;
+}
+.fog p {
+  margin: 0 0 14px;
+}
