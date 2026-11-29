@@ -38,3 +38,15 @@ export const createWorkshopPost = async () => {
   await redis.set('workshop-url', `https://www.reddit.com${post.permalink}`);
   return post;
 };
+
+/** Moderator preview of any day's harbor. Does not take the daily lock, so the real post on that day is still created. */
+export const createPreviewPost = async (date: string) => {
+  const { meta } = await dayPuzzle(redis as unknown as Store, date);
+  const post = await reddit.submitCustomPost({
+    title: `Lightkeeper №${dayNumber(date)} · ${meta.label}${meta.author ? ` (harbor by u/${meta.author})` : ''} · preview of ${prettyDate(date)}`,
+    entry: 'default',
+    postData: { kind: 'daily', date },
+    textFallback: { text: `Preview of the Lightkeeper harbor for ${prettyDate(date)}. Open this post on new Reddit or the app to play.` },
+  });
+  return { id: post.id };
+};

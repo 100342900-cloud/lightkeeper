@@ -43,6 +43,13 @@
         "location": "subreddit",
         "forUserType": "moderator",
         "endpoint": "/internal/menu/post-workshop"
+      },
+      {
+        "label": "Lightkeeper: preview a day",
+        "description": "Create a post for any date (moderators only)",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/preview-day"
       }
     ]
   },
@@ -63,5 +70,8 @@
   },
   "dev": {
     "subreddit": "lightkeeper_daily_dev"
+  },
+  "forms": {
+    "previewDay": "/internal/form/preview-day"
   }
 }
