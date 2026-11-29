@@ -1,11 +1,15 @@
 import { Hono } from 'hono';
 import { context, redis, reddit } from '@devvit/web/server';
-import type { InitResponse, PostKind, PublishRequest, PublishResponse, ShareRequest, ShareResponse, SolveRequest, SolveResponse, ValidateResponse } from '../../shared/api';
-import { boardKey, flairText, getCommunity, getResult, getStats, liveStreak, loadPuzzle, publishCustom, submitSolve, todayKey, type Store } from '../core/game';
+import type { ArchiveResponse, InitResponse, PostKind, PublishRequest, PublishResponse, ShareRequest, ShareResponse, SolveRequest, SolveResponse, ValidateResponse } from '../../shared/api';
+import { boardKey, flairText, getArchive, getCommunity, getResult, getStats, liveStreak, loadPuzzle, publishCustom, submitSolve, todayKey, validDay, type Store } from '../core/game';
 import { validateCustom, type Puzzle } from '../../shared/puzzle';
 
 export const api = new Hono();
 const store = redis as unknown as Store;
+
+/** A past day can be replayed from any daily/workshop post; it never touches streaks. */
+const withDate = (base: PostKind, date: string | undefined | null): PostKind =>
+  date && base.kind !== 'ugc' && validDay(date) ? { kind: 'daily', date } : base;
 
 const postKind = (): PostKind => {
   const d = (context.postData ?? {}) as Record<string, unknown>;
@@ -25,9 +29,9 @@ const avatar = async (u: string) => {
 
 api.get('/init', async (c) => {
   try {
-    const post = postKind();
+    const post = withDate(postKind(), c.req.query('date'));
     const username = (await reddit.getCurrentUsername()) ?? null;
-    const { puzzle, label, dayNumber } = await loadPuzzle(store, post.kind === 'workshop' ? { kind: 'daily', date: todayKey() } : post);
+    const { puzzle, label, dayNumber, author } = await loadPuzzle(store, post.kind === 'workshop' ? { kind: 'daily', date: todayKey() } : post);
     const key = boardKey(post);
     const workshopUrl = (await redis.get('workshop-url')) ?? undefined;
     const [stats, today, community, av] = await Promise.all([
@@ -36,7 +40,7 @@ api.get('/init', async (c) => {
       getCommunity(store, key, avatar),
       username ? avatar(username) : Promise.resolve(undefined),
     ]);
-    return c.json<InitResponse>({ type: 'init', post, dayNumber, label, puzzle, username, avatar: av, stats: liveStreak(stats, todayKey()), today, community, workshopUrl });
+    return c.json<InitResponse>({ type: 'init', post, dayNumber, label, author, date: c.req.query('date') && post.kind === 'daily' ? post.date : undefined, puzzle, username, avatar: av, stats: liveStreak(stats, todayKey()), today, community, workshopUrl });
   } catch (e) {
     console.error('init failed', e);
     return c.json({ status: 'error', message: 'Could not load the harbor' }, 500);
@@ -47,7 +51,7 @@ api.post('/solve', async (c) => {
   const username = await reddit.getCurrentUsername();
   if (!username) return c.json<SolveResponse>({ type: 'rejected', reason: 'Log in to save your light and streak.' });
   const body = await c.req.json<SolveRequest>();
-  const post = postKind();
+  const post = withDate(postKind(), body.date);
   const res = await submitSolve(store, post, username, body.placement ?? {}, Number(body.ms) || 0);
   if (!res.ok) return c.json<SolveResponse>({ type: 'rejected', reason: res.reason });
   if (res.firstToday && context.subredditName) {
@@ -58,6 +62,11 @@ api.post('/solve', async (c) => {
   }
   const community = await getCommunity(store, boardKey(post), avatar);
   return c.json<SolveResponse>({ type: 'solved', result: res.result, stats: res.stats, community, improved: res.improved });
+});
+
+api.get('/archive', async (c) => {
+  const username = (await reddit.getCurrentUsername()) ?? null;
+  return c.json<ArchiveResponse>({ type: 'archive', entries: await getArchive(store, username) });
 });
 
 api.post('/share', async (c) => {

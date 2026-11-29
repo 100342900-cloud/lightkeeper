@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, type CSSProperties } from 'react';
 import { DX, DY, trace, type Placement, type Puzzle } from '../../shared/puzzle';
 
 export const CELL = 100;
@@ -13,11 +13,12 @@ type Props = {
   editor?: boolean;
   onEdge?: (x: number, y: number) => void; // editor: clicking the margin places a lighthouse
   compact?: boolean;
+  popCells?: Set<number>; // lanterns that just lit (get a little bounce)
 };
 
 const lanternPath = 'M-14,-18 L14,-18 L18,14 L-18,14 Z';
 
-export function Board({ puzzle, placement, won, hintCell, onCell, editor, onEdge, compact }: Props) {
+export function Board({ puzzle, placement, won, hintCell, onCell, editor, onEdge, compact, popCells }: Props) {
   const tr = useMemo(() => trace(puzzle, placement), [puzzle, placement]);
   const W = puzzle.w * CELL + MARGIN * 2;
   const H = puzzle.h * CELL + MARGIN * 2;
@@ -45,17 +46,17 @@ export function Board({ puzzle, placement, won, hintCell, onCell, editor, onEdge
         </filter>
         <radialGradient id="lampLit" cx="50%" cy="45%" r="60%">
           <stop offset="0%" stopColor="#fff7d6" />
-          <stop offset="55%" stopColor="#ffc857" />
-          <stop offset="100%" stopColor="#e8871e" />
+          <stop offset="55%" stopColor="#f2b84b" />
+          <stop offset="100%" stopColor="#d98a2b" />
         </radialGradient>
         <linearGradient id="water" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#13294b" />
-          <stop offset="100%" stopColor="#0b1a33" />
+          <stop offset="0%" stopColor="#15293a" />
+          <stop offset="100%" stopColor="#0e1c2a" />
         </linearGradient>
         <linearGradient id="mirrorG" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#f4f7fb" />
-          <stop offset="50%" stopColor="#9fb3c8" />
-          <stop offset="100%" stopColor="#e6edf5" />
+          <stop offset="0%" stopColor="#f4efe3" />
+          <stop offset="50%" stopColor="#a9bcc4" />
+          <stop offset="100%" stopColor="#e2e6e2" />
         </linearGradient>
         <pattern id="waves" width="60" height="24" patternUnits="userSpaceOnUse">
           <path d="M0 12 Q15 4 30 12 T60 12" fill="none" stroke="#ffffff" strokeOpacity="0.045" strokeWidth="2" />
@@ -110,9 +111,9 @@ export function Board({ puzzle, placement, won, hintCell, onCell, editor, onEdge
 
       {/* beam */}
       <g className="beam" pointerEvents="none">
-        <path d={beamD} stroke="#ffcf6b" strokeOpacity="0.35" strokeWidth="26" strokeLinecap="round" fill="none" filter="url(#softglow)" />
-        <path d={beamD} stroke="#ffd98a" strokeWidth="10" strokeLinecap="round" fill="none" filter="url(#glow)" />
-        <path d={beamD} stroke="#fffbe8" strokeWidth="3.5" strokeLinecap="round" fill="none" className="beamCore" />
+        <path d={beamD} stroke="#f2b84b" strokeOpacity="0.35" strokeWidth="26" strokeLinecap="round" fill="none" filter="url(#softglow)" />
+        <path d={beamD} stroke="#f5cc7a" strokeWidth="10" strokeLinecap="round" fill="none" filter="url(#glow)" />
+        <path d={beamD} stroke="#fff4d6" strokeWidth="3.5" strokeLinecap="round" fill="none" className="beamCore" />
       </g>
 
       {/* pieces */}
@@ -123,27 +124,27 @@ export function Board({ puzzle, placement, won, hintCell, onCell, editor, onEdge
           if (c.t === 'rock')
             return (
               <g key={i} transform={`translate(${x},${y})`}>
-                <path d="M-34,22 L-26,-12 L-6,-30 L18,-24 L34,4 L28,26 Z" fill="#33415c" stroke="#4d5d7e" strokeWidth="4" strokeLinejoin="round" />
-                <path d="M-26,-12 L-6,-30 L18,-24 L4,-6 Z" fill="#4d5d7e" />
+                <path d="M-34,22 L-26,-12 L-6,-30 L18,-24 L34,4 L28,26 Z" fill="#34454f" stroke="#566a74" strokeWidth="4" strokeLinejoin="round" />
+                <path d="M-26,-12 L-6,-30 L18,-24 L4,-6 Z" fill="#566a74" />
               </g>
             );
           if (c.t === 'lantern') {
             const on = tr.litLanterns.has(i);
             return (
-              <g key={i} transform={`translate(${x},${y})`} className={`lantern ${on ? 'on' : ''}`}>
-                {on && <circle r="44" fill="#ffc857" opacity="0.35" filter="url(#softglow)" className="halo" />}
-                <rect x="-3" y="14" width="6" height="22" rx="3" fill="#6b7a99" />
-                <path d="M-10,-26 L10,-26 L6,-34 L-6,-34 Z" fill="#8392b3" />
-                <path d={lanternPath} fill={on ? 'url(#lampLit)' : '#1f2d4d'} stroke={on ? '#ffe2a1' : '#55688f'} strokeWidth="4" strokeLinejoin="round" />
-                <path d="M-18,14 L18,14 L14,20 L-14,20 Z" fill="#8392b3" />
-                {!on && <circle r="4" cy="-2" fill="#55688f" />}
+              <g key={i} transform={`translate(${x},${y})`} className={`lantern ${on ? 'on' : ''} ${popCells?.has(i) ? 'pop' : ''}`}>
+                {on && <circle r="44" fill="#f2b84b" opacity="0.35" filter="url(#softglow)" className="halo" />}
+                <rect x="-3" y="14" width="6" height="22" rx="3" fill="#6c8089" />
+                <path d="M-10,-26 L10,-26 L6,-34 L-6,-34 Z" fill="#90a3ab" />
+                <path d={lanternPath} fill={on ? 'url(#lampLit)' : '#1c2e3e'} stroke={on ? '#f7d896' : '#5b7380'} strokeWidth="4" strokeLinejoin="round" />
+                <path d="M-18,14 L18,14 L14,20 L-14,20 Z" fill="#90a3ab" />
+                {!on && <circle r="4" cy="-2" fill="#5b7380" />}
               </g>
             );
           }
           if (c.t === 'prism')
             return (
               <g key={i} transform={`translate(${x},${y})`}>
-                <path d="M0,-34 L30,0 L0,34 L-30,0 Z" fill="#7fd1d8" fillOpacity="0.35" stroke="#b8f2f5" strokeWidth="4" strokeLinejoin="round" />
+                <path d="M0,-34 L30,0 L0,34 L-30,0 Z" fill="#7bb8ad" fillOpacity="0.35" stroke="#bfe6df" strokeWidth="4" strokeLinejoin="round" />
                 <path d="M0,-34 L30,0 L0,0 Z" fill="#ffffff" fillOpacity="0.25" />
               </g>
             );
@@ -153,13 +154,27 @@ export function Board({ puzzle, placement, won, hintCell, onCell, editor, onEdge
           const rot = m === '/' ? -45 : 45;
           return (
             <g key={i} transform={`translate(${x},${y}) rotate(${rot})`} className={fixed ? 'mirror fixed' : 'mirror placed'}>
-              <rect x="-40" y="-7" width="80" height="14" rx="7" fill={fixed ? '#5c6b88' : 'url(#mirrorG)'} stroke={fixed ? '#8b9abb' : '#ffffff'} strokeWidth="2.5" />
-              {fixed && <circle r="5" fill="#2a3756" />}
+              <rect x="-40" y="-7" width="80" height="14" rx="7" fill={fixed ? '#5f7480' : 'url(#mirrorG)'} stroke={fixed ? '#93a7b0' : '#ffffff'} strokeWidth="2.5" />
+              {fixed && <circle r="5" fill="#243846" />}
               {!fixed && <rect x="-30" y="-3" width="26" height="3" rx="1.5" fill="#ffffff" opacity="0.9" />}
             </g>
           );
         })}
       </g>
+
+      {/* sparks: a handful of embers rising from every lantern when the harbor is lit */}
+      {won && !compact && (
+        <g pointerEvents="none">
+          {puzzle.cells.flatMap((c, i) =>
+            c.t !== 'lantern'
+              ? []
+              : Array.from({ length: 6 }, (_, k) => {
+                  const a = ((k * 60 + (i * 37) % 50) * Math.PI) / 180;
+                  return <circle key={`${i}-${k}`} className="spark" cx={cx(i % puzzle.w)} cy={cy(Math.floor(i / puzzle.w))} r={4 + (k % 3)} style={{ '--dx': `${Math.cos(a) * (60 + k * 8)}px`, '--dy': `${Math.sin(a) * (60 + k * 8) - 30}px`, animationDelay: `${k * 40}ms` } as CSSProperties} />;
+                })
+          )}
+        </g>
+      )}
 
       {/* lighthouses */}
       {puzzle.sources.map((s, k) => {
@@ -169,12 +184,12 @@ export function Board({ puzzle, placement, won, hintCell, onCell, editor, onEdge
         return (
           <g key={k} transform={`translate(${x},${y})`} pointerEvents="none" className="lighthouse">
             <g transform={`rotate(${rot}) translate(0,10) rotate(${-rot})`}>
-              <circle r="34" fill="#ffd98a" opacity="0.25" filter="url(#softglow)" />
-              <path d="M-16,30 L-11,-14 L11,-14 L16,30 Z" fill="#f2efe8" stroke="#c9c2b3" strokeWidth="3" />
-              <path d="M-14,16 L14,16 L13,6 L-13,6 Z" fill="#d1495b" />
-              <path d="M-13,-2 L13,-2 L12,-10 L-12,-10 Z" fill="#d1495b" />
-              <rect x="-12" y="-28" width="24" height="14" rx="3" fill="#ffd98a" stroke="#fff3cf" strokeWidth="2" />
-              <path d="M-15,-28 L0,-40 L15,-28 Z" fill="#2b3a5c" />
+              <circle r="34" fill="#f5cc7a" opacity="0.25" filter="url(#softglow)" />
+              <path d="M-16,30 L-11,-14 L11,-14 L16,30 Z" fill="#efe6d2" stroke="#bdb39b" strokeWidth="3" />
+              <path d="M-14,16 L14,16 L13,6 L-13,6 Z" fill="#c8553d" />
+              <path d="M-13,-2 L13,-2 L12,-10 L-12,-10 Z" fill="#c8553d" />
+              <rect x="-12" y="-28" width="24" height="14" rx="3" fill="#f5cc7a" stroke="#fbe9bd" strokeWidth="2" />
+              <path d="M-15,-28 L0,-40 L15,-28 Z" fill="#26384a" />
             </g>
           </g>
         );

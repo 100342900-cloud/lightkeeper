@@ -219,7 +219,7 @@ export const WEEK: Record<number, DayRecipe> = {
   4: { size: 7, mirrors: 3, lanterns: 4, rocks: 5, fixedMirrors: 0, prism: true, maxSolutions: 4, label: 'Prism Thursday' },
   5: { size: 7, mirrors: 4, lanterns: 5, rocks: 6, fixedMirrors: 1, prism: true, maxSolutions: 3, label: 'Squall Friday' },
   6: { size: 8, mirrors: 5, lanterns: 5, rocks: 8, fixedMirrors: 2, prism: true, maxSolutions: 2, label: 'Storm Saturday' },
-  0: { size: 7, mirrors: 4, lanterns: 4, rocks: 6, fixedMirrors: 1, prism: true, maxSolutions: 3, label: 'Sunday Lights' },
+  0: { size: 7, mirrors: 4, lanterns: 4, rocks: 6, fixedMirrors: 1, prism: true, maxSolutions: 3, label: 'Community Sunday' },
 };
 
 export function weekdayOf(dateKey: string): number {

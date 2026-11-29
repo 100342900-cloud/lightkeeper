@@ -22,7 +22,7 @@ Built on **Devvit Web** (Reddit Developer Platform) for Reddit's *Game of the Da
 | Thu | Prism (7×7) | beam splitters |
 | Fri | Squall (7×7) | 5 lanterns |
 | Sat | Storm (8×8) | 5 mirrors, very few routes |
-| Sun | Sunday Lights | mixed + community harbors |
+| Sun | Community Sunday | the most-played keeper-made harbor of the week (generated if the Workshop is empty) |
 
 Puzzles are generated from the date with a seeded generator and verified by an exact solver. The generator rejects any harbor that is solvable without mirrors, too easy for its day, or open to too many alternative par routes, so each day's difficulty matches its slot.
 
@@ -37,6 +37,11 @@ Puzzles are generated from the date with a seeded generator and verified by an e
   ```
 - **Community histogram:** see how many mirrors everyone else needed. That gives the comments something to talk about ("how did you do it in 3?!").
 - **Workshop (UGC):** build your own harbor with lanterns, rocks, prisms, fixed mirrors and up to two lighthouses, set a mirror budget, and test it. The server's solver checks that it's solvable and computes the par. Then publish it as a new post under your name, with its own leaderboard.
+
+## Replay and polish
+- **Logbook:** every finished harbor can be replayed from *Past harbors*. Replays count as "played" but never touch your streak, so nobody feels pushed to grind.
+- **Sound is off by default** and remembered once you turn it on. It's a tiny WebAudio synth (pentatonic, so the lantern chimes are always friendly). There are no audio files.
+- **Juice:** lanterns bounce and chime as they light, embers rise when the harbor is lit, and there's haptic feedback on supported phones. All of it is switched off by `prefers-reduced-motion`.
 
 ## Moderator setup
 Install the app on a subreddit. The install creates the **Workshop** post and **today's** puzzle. After that, a scheduled job posts a new harbor every day at 00:01 UTC and stickies it.

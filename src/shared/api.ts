@@ -24,6 +24,8 @@ export type InitResponse = {
   post: PostKind;
   dayNumber: number;
   label: string;
+  author?: string | undefined;
+  date?: string | undefined; // set when playing a past harbor
   puzzle: Puzzle;
   username: string | null;
   avatar?: string | undefined;
@@ -33,7 +35,7 @@ export type InitResponse = {
   workshopUrl?: string | undefined;
 };
 
-export type SolveRequest = { placement: Placement; ms: number };
+export type SolveRequest = { placement: Placement; ms: number; date?: string };
 export type SolveResponse =
   | { type: 'solved'; result: DayResult; stats: PlayerStats; community: Community; improved: boolean }
   | { type: 'rejected'; reason: string };
@@ -45,3 +47,6 @@ export type PublishRequest = { puzzle: Puzzle; title: string };
 export type PublishResponse = { type: 'published'; url: string; par: number } | { type: 'error'; reason: string };
 
 export type ValidateResponse = { ok: true; par: number } | { ok: false; reason: string };
+
+export type ArchiveEntry = { date: string; dayNumber: number; label: string; author?: string; stars: number | null; mirrors: number | null; keepers: number };
+export type ArchiveResponse = { type: 'archive'; entries: ArchiveEntry[] };

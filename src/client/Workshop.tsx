@@ -3,14 +3,16 @@ import { navigateTo, showToast } from '@devvit/web/client';
 import { Board } from './components/Board';
 import { isSolved, lanternCount, type Cell, type Placement, type Puzzle, type Source } from '../shared/puzzle';
 import { api } from './lib/api';
+import { EraseIcon, LanternIcon, MirrorIcon, PrismIcon, RockIcon } from './components/Icons';
+import type { ReactNode } from 'react';
 
 type Tool = 'lantern' | 'rock' | 'prism' | 'mirror' | 'erase';
-const TOOLS: { id: Tool; label: string; icon: string }[] = [
-  { id: 'lantern', label: 'Lantern', icon: '🏮' },
-  { id: 'rock', label: 'Rock', icon: '🪨' },
-  { id: 'prism', label: 'Prism', icon: '💎' },
-  { id: 'mirror', label: 'Fixed mirror', icon: '🪞' },
-  { id: 'erase', label: 'Erase', icon: '🧽' },
+const TOOLS: { id: Tool; label: string; icon: ReactNode }[] = [
+  { id: 'lantern', label: 'Lantern', icon: <LanternIcon size={24} /> },
+  { id: 'rock', label: 'Rock', icon: <RockIcon size={24} /> },
+  { id: 'prism', label: 'Prism', icon: <PrismIcon size={24} /> },
+  { id: 'mirror', label: 'Fixed mirror', icon: <MirrorIcon size={24} /> },
+  { id: 'erase', label: 'Erase', icon: <EraseIcon size={24} /> },
 ];
 
 const blank = (n: number): Puzzle => ({
@@ -103,7 +105,7 @@ export function Workshop({ username }: { username: string | null }) {
         <span />
         <div className="hudTitle">
           <div className="eyebrow">Lightkeeper Workshop</div>
-          <div className="hudLabel">Build a harbor for other keepers</div>
+          <div className="hudLabel">Build a harbor</div>
         </div>
         <span />
       </header>

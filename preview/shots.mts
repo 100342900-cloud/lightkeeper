@@ -36,6 +36,15 @@ await page.waitForSelector('.result', { timeout: 8000 });
 await page.waitForTimeout(900);
 await page.screenshot({ path: `${out}/05-result.png`, fullPage: true });
 
+await page.getByRole('button', { name: 'Past harbors' }).click();
+await page.waitForSelector('.logbook li');
+await page.waitForTimeout(500);
+await page.screenshot({ path: `${out}/07-archive.png` });
+await page.locator('.logbook li button').nth(1).click();
+await page.waitForSelector('.board');
+await page.waitForTimeout(700);
+await page.screenshot({ path: `${out}/08-replay.png` });
+
 await page.goto(`${base}/game.html?mode=workshop&date=${date}`);
 await page.waitForSelector('.workshop');
 const wt = page.locator('g.tile');

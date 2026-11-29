@@ -5,6 +5,7 @@ import { fmtTime, untilNext } from './lib/format';
 import { Board } from './components/Board';
 import type { Placement } from '../shared/puzzle';
 import { api } from './lib/api';
+import { ArchiveIcon, FlameIcon, MirrorIcon, ShareIcon, Star } from './components/Icons';
 import { shareLine } from './lib/share';
 
 type Props = {
@@ -15,10 +16,11 @@ type Props = {
   placement: Placement;
   onReplay: () => void;
   workshopUrl?: string | undefined;
+  onArchive?: (() => void) | undefined;
 };
 
 
-export function Result({ data, result, stats, community, placement, onReplay, workshopUrl }: Props) {
+export function Result({ data, result, stats, community, placement, onReplay, workshopUrl, onArchive }: Props) {
   const [shared, setShared] = useState(false);
   const [busy, setBusy] = useState(false);
   const hist = community.histogram;
@@ -44,17 +46,17 @@ export function Result({ data, result, stats, community, placement, onReplay, wo
   return (
     <div className="result">
       <div className="resultHead">
-        <div className="eyebrow">{data.dayNumber > 0 ? `Lightkeeper #${data.dayNumber} · ${data.label}` : data.label}</div>
+        <div className="eyebrow">{data.dayNumber > 0 ? `Lightkeeper №${data.dayNumber} · ${data.label}${data.date ? ' · replay' : ''}` : data.label}</div>
         <div className="stars" aria-label={`${result.stars} of 3 stars`}>
           {[0, 1, 2].map((k) => (
             <span key={k} className={k < result.stars ? 'on' : ''} style={{ animationDelay: `${k * 140}ms` }}>
-              ★
+              <Star on={k < result.stars} />
             </span>
           ))}
         </div>
         <h1>{result.stars === 3 ? 'Perfect light' : result.stars === 2 ? 'Bright work' : 'Harbor lit'}</h1>
         <p className="sub">
-          {result.mirrors} mirrors (par {data.puzzle.par}) · {fmtTime(result.ms)} · keeper <b>#{result.rank}</b> tonight
+          {result.mirrors} mirrors (par {data.puzzle.par}) · {fmtTime(result.ms)} · keeper <b>№{result.rank}</b> {data.date ? 'that day' : 'tonight'}
         </p>
       </div>
 
@@ -64,7 +66,7 @@ export function Result({ data, result, stats, community, placement, onReplay, wo
 
       <section className="card">
         <div className="row between">
-          <span className="label">Tonight's harbor</span>
+          <span className="label">{data.date ? 'That harbor' : "Tonight's harbor"}</span>
           <span className="label">
             {community.keepers} / {community.goal} keepers
           </span>
@@ -87,8 +89,10 @@ export function Result({ data, result, stats, community, placement, onReplay, wo
 
       <section className="card statsRow">
         <div>
-          <b>{stats.streak}</b>
-          <span>streak 🔥</span>
+          <b>
+            {stats.streak} <FlameIcon />
+          </b>
+          <span>streak</span>
         </div>
         <div>
           <b>{stats.bestStreak}</b>
@@ -106,7 +110,7 @@ export function Result({ data, result, stats, community, placement, onReplay, wo
 
       {community.top.length > 0 && (
         <section className="card">
-          <span className="label">Tonight's top keepers</span>
+          <span className="label">Top keepers</span>
           <ol className="top">
             {community.top.map((t, k) => (
               <li key={t.name}>
@@ -114,7 +118,7 @@ export function Result({ data, result, stats, community, placement, onReplay, wo
                 {t.avatar ? <img src={t.avatar} alt="" /> : <span className="ava" />}
                 <span className="name">u/{t.name}</span>
                 <span className="meta">
-                  {t.mirrors}🪞 · {fmtTime(t.ms)}
+                  {t.mirrors} <MirrorIcon size={13} /> · {fmtTime(t.ms)}
                 </span>
               </li>
             ))}
@@ -124,12 +128,17 @@ export function Result({ data, result, stats, community, placement, onReplay, wo
 
       <div className="actions">
         <button className="primary" onClick={share} disabled={busy || shared}>
-          {shared ? 'Shared ✓' : 'Share my result as a comment'}
+          <ShareIcon /> {shared ? 'Shared to the thread' : 'Share my result as a comment'}
         </button>
         <div className="row gap">
           {result.stars < 3 && (
             <button className="ghost" onClick={onReplay}>
               Chase par ({data.puzzle.par})
+            </button>
+          )}
+          {onArchive && (
+            <button className="ghost" onClick={onArchive}>
+              <ArchiveIcon /> Past harbors
             </button>
           )}
           {workshopUrl && (
@@ -139,7 +148,7 @@ export function Result({ data, result, stats, community, placement, onReplay, wo
           )}
         </div>
         <p className="next">
-          {data.dayNumber > 0 ? <>Next harbor in {untilNext()} · flair updated: 🔦 Keeper</> : <>Thanks for playing a keeper-made harbor</>}
+          {data.dayNumber > 0 ? <>{data.date ? 'Replays never touch your streak.' : <>Next harbor in {untilNext()}. Your flair now shows your streak.</>}</> : <>Thanks for playing a keeper-made harbor</>}
         </p>
       </div>
     </div>

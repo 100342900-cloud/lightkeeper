@@ -14,12 +14,18 @@ export type Store = {
   zRank(key: string, member: string): Promise<number | undefined>;
   zScore(key: string, member: string): Promise<number | undefined>;
   zCard(key: string): Promise<number>;
+  zIncrBy(key: string, member: string, value: number): Promise<number>;
 };
 
 export const EPOCH = '2026-12-01'; // Lightkeeper #1
-export const todayKey = (now = new Date()) => now.toISOString().slice(0, 10);
+let clock: () => Date = () => new Date();
+/** Test/preview hook: pin "now" so day-dependent logic can be exercised. Never called in production. */
+export const setClock = (fn: () => Date) => {
+  clock = fn;
+};
+export const todayKey = (now = clock()) => now.toISOString().slice(0, 10);
 export const dayNumber = (dateKey: string) =>
-  Math.round((Date.parse(`${dateKey}T00:00:00Z`) - Date.parse(`${EPOCH}T00:00:00Z`)) / 864e5) + 1;
+  Math.max(1, Math.round((Date.parse(`${dateKey}T00:00:00Z`) - Date.parse(`${EPOCH}T00:00:00Z`)) / 864e5) + 1);
 export const prevDay = (dateKey: string) => new Date(Date.parse(`${dateKey}T00:00:00Z`) - 864e5).toISOString().slice(0, 10);
 export const HARBOR_GOAL = 100;
 
@@ -29,18 +35,75 @@ export function boardKey(post: PostKind): string {
   return post.kind === 'daily' ? `day:${post.date}` : post.kind === 'ugc' ? `ugc:${post.key}` : 'workshop';
 }
 
-export async function loadPuzzle(store: Store, post: PostKind): Promise<{ puzzle: Puzzle; label: string; dayNumber: number }> {
+type DayMeta = { label: string; author?: string; ugcKey?: string };
+
+/**
+ * Picks the community harbor for a Sunday: the most-played keeper-made harbor that has not been
+ * featured yet. Returns null when the Workshop has nothing worthy (falls back to the generator).
+ */
+export async function pickCommunityHarbor(store: Store): Promise<{ key: string; puzzle: Puzzle } | null> {
+  const all = await store.zRange('ugc:index', 0, -1, { by: 'rank' });
+  const featured = await store.hGetAll('ugc:featured');
+  const ranked = all.filter((m) => !featured[m.member]).sort((a, b) => b.score - a.score || a.member.localeCompare(b.member));
+  for (const m of ranked) {
+    const raw = await store.get(`ugc:${m.member}:puzzle`);
+    if (!raw) continue;
+    const puzzle = JSON.parse(raw) as Puzzle;
+    if (puzzle.par >= 2) return { key: m.member, puzzle };
+  }
+  return null;
+}
+
+export function validDay(date: string, today = todayKey()): boolean {
+  return /^\d{4}-\d{2}-\d{2}$/.test(date) && date >= EPOCH && date <= today && !Number.isNaN(Date.parse(`${date}T00:00:00Z`));
+}
+
+export async function dayPuzzle(store: Store, date: string): Promise<{ puzzle: Puzzle; meta: DayMeta }> {
+  const cached = await store.get(`day:${date}:puzzle`);
+  const cachedMeta = await store.get(`day:${date}:meta`);
+  if (cached && cachedMeta) return { puzzle: JSON.parse(cached) as Puzzle, meta: JSON.parse(cachedMeta) as DayMeta };
+  const recipe = WEEK[weekdayOf(date)]!;
+  let puzzle: Puzzle = generate(date);
+  let meta: DayMeta = { label: recipe.label };
+  if (weekdayOf(date) === 0) {
+    const pick = await pickCommunityHarbor(store);
+    if (pick) {
+      puzzle = { ...pick.puzzle, id: date };
+      meta = { label: 'Community Sunday', ...(pick.puzzle.author ? { author: pick.puzzle.author } : {}), ugcKey: pick.key };
+      await store.hSet('ugc:featured', { [pick.key]: date });
+    }
+  }
+  await store.set(`day:${date}:puzzle`, JSON.stringify(puzzle));
+  await store.set(`day:${date}:meta`, JSON.stringify(meta));
+  return { puzzle, meta };
+}
+
+export async function loadPuzzle(store: Store, post: PostKind): Promise<{ puzzle: Puzzle; label: string; dayNumber: number; author?: string }> {
   if (post.kind === 'ugc') {
     const raw = await store.get(`ugc:${post.key}:puzzle`);
     if (!raw) throw new Error('Community puzzle not found');
     const puzzle = JSON.parse(raw) as Puzzle;
-    return { puzzle, label: `Keeper's Challenge${puzzle.author ? ` by u/${puzzle.author}` : ''}`, dayNumber: 0 };
+    return { puzzle, label: "Keeper's Challenge", dayNumber: 0, ...(puzzle.author ? { author: puzzle.author } : {}) };
   }
   const date = post.kind === 'daily' ? post.date : todayKey();
-  const cached = await store.get(`day:${date}:puzzle`);
-  const puzzle = cached ? (JSON.parse(cached) as Puzzle) : generate(date);
-  if (!cached) await store.set(`day:${date}:puzzle`, JSON.stringify(puzzle));
-  return { puzzle, label: WEEK[weekdayOf(date)]!.label, dayNumber: dayNumber(date) };
+  const { puzzle, meta } = await dayPuzzle(store, date);
+  return { puzzle, label: meta.label, dayNumber: dayNumber(date), ...(meta.author ? { author: meta.author } : {}) };
+}
+
+export type ArchiveEntry = { date: string; dayNumber: number; label: string; author?: string; stars: number | null; mirrors: number | null; keepers: number };
+
+/** The last `n` finished harbors (never today's), newest first, with the player's own result. */
+export async function getArchive(store: Store, user: string | null, today = todayKey(), n = 10): Promise<ArchiveEntry[]> {
+  const out: ArchiveEntry[] = [];
+  let d = prevDay(today);
+  while (out.length < n && d >= EPOCH) {
+    const { meta } = await dayPuzzle(store, d);
+    const res = user ? await store.get(`day:${d}:res:${user}`) : undefined;
+    const r = res ? (JSON.parse(res) as DayResult) : null;
+    out.push({ date: d, dayNumber: dayNumber(d), label: meta.label, ...(meta.author ? { author: meta.author } : {}), stars: r?.stars ?? null, mirrors: r?.mirrors ?? null, keepers: await store.zCard(`day:${d}:board`) });
+    d = prevDay(d);
+  }
+  return out;
 }
 
 export async function getStats(store: Store, user: string | null): Promise<PlayerStats> {
@@ -107,6 +170,7 @@ export async function submitSolve(
   const score = scoreOf(mirrors, safeMs);
   let improved = false;
   if (!prev) {
+    if (post.kind === 'ugc') await store.zIncrBy('ugc:index', post.key, 1);
     await store.zAdd(`${key}:board`, { member: user, score });
     await store.hIncrBy(`${key}:hist`, String(mirrors), 1);
     await store.set(`${key}:res:${user}`, JSON.stringify({ mirrors, ms: safeMs, stars, rank: 0, placement }));
@@ -146,6 +210,7 @@ export async function publishCustom(store: Store, puzzle: Puzzle, author: string
   const id = (await store.incrBy('ugc:seq', 1)).toString(36);
   const clean: Puzzle = { ...puzzle, id: `ugc:${id}`, par: v.par, author, title: (puzzle.title ?? '').slice(0, 60) };
   await store.set(`ugc:${id}:puzzle`, JSON.stringify(clean));
+  await store.zAdd('ugc:index', { member: id, score: 0 });
   return { ok: true as const, key: id, par: v.par, puzzle: clean };
 }
 

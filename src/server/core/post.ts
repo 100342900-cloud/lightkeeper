@@ -1,6 +1,5 @@
 import { reddit, context, redis } from '@devvit/web/server';
-import { dayNumber, todayKey } from './game';
-import { WEEK, weekdayOf } from '../../shared/puzzle';
+import { dayNumber, dayPuzzle, todayKey, type Store } from './game';
 
 const prettyDate = (d: string) =>
   new Date(`${d}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', timeZone: 'UTC' });
@@ -10,8 +9,9 @@ export const createDailyPost = async (date = todayKey(), force = false) => {
   const lockKey = `daily-post:${date}`;
   const existing = await redis.get(lockKey);
   if (existing && !force) return { id: existing, created: false };
+  const { meta } = await dayPuzzle(redis as unknown as Store, date);
   const post = await reddit.submitCustomPost({
-    title: `Lightkeeper #${dayNumber(date)} · ${WEEK[weekdayOf(date)]!.label} · ${prettyDate(date)}`,
+    title: `Lightkeeper #${dayNumber(date)} · ${meta.label}${meta.author ? ` (harbor by u/${meta.author})` : ''} · ${prettyDate(date)}`,
     entry: 'default',
     postData: { kind: 'daily', date },
     textFallback: { text: `Today's Lightkeeper puzzle: bend the lighthouse beam with mirrors to light every lantern. Open this post on new Reddit or the app to play.` },

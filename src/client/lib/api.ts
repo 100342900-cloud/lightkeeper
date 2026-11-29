@@ -1,4 +1,4 @@
-import type { InitResponse, PublishRequest, PublishResponse, ShareResponse, SolveResponse, ValidateResponse } from '../../shared/api';
+import type { ArchiveResponse, InitResponse, PublishRequest, PublishResponse, ShareResponse, SolveResponse, ValidateResponse } from '../../shared/api';
 import type { Placement, Puzzle } from '../../shared/puzzle';
 
 const post = async <T,>(path: string, body: unknown): Promise<T> => {
@@ -8,12 +8,17 @@ const post = async <T,>(path: string, body: unknown): Promise<T> => {
 };
 
 export const api = {
-  init: async (): Promise<InitResponse> => {
-    const r = await fetch('/api/init');
+  init: async (date?: string): Promise<InitResponse> => {
+    const r = await fetch(date ? `/api/init?date=${encodeURIComponent(date)}` : '/api/init');
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     return (await r.json()) as InitResponse;
   },
-  solve: (placement: Placement, ms: number) => post<SolveResponse>('/api/solve', { placement, ms }),
+  solve: (placement: Placement, ms: number, date?: string) => post<SolveResponse>('/api/solve', { placement, ms, ...(date ? { date } : {}) }),
+  archive: async (): Promise<ArchiveResponse> => {
+    const r = await fetch('/api/archive');
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    return (await r.json()) as ArchiveResponse;
+  },
   share: (text: string) => post<ShareResponse>('/api/share', { text }),
   validate: (puzzle: Puzzle) => post<ValidateResponse>('/api/validate', { puzzle }),
   publish: (req: PublishRequest) => post<PublishResponse>('/api/publish', req),

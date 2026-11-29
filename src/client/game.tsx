@@ -1,37 +1,46 @@
 import './index.css';
-import '@fontsource-variable/fraunces';
-import '@fontsource-variable/inter';
+import '@fontsource-variable/fraunces/full.css';
+import '@fontsource-variable/familjen-grotesk';
 
 import { StrictMode, useCallback, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Community, DayResult, InitResponse, PlayerStats } from '../shared/api';
 import type { Placement } from '../shared/puzzle';
 import { api } from './lib/api';
+import { Archive } from './Archive';
 import { Play } from './Play';
 import { Result } from './Result';
 import { Workshop } from './Workshop';
 
 type Done = { result: DayResult; stats: PlayerStats; community: Community; placement: Placement };
+type View = 'play' | 'result' | 'archive';
 
 export const App = () => {
   const [data, setData] = useState<InitResponse | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [done, setDone] = useState<Done | null>(null);
-  const [replay, setReplay] = useState(0);
+  const [view, setView] = useState<View>('play');
+  const [round, setRound] = useState(0);
 
-  useEffect(() => {
+  const load = useCallback((date?: string) => {
     api
-      .init()
+      .init(date)
       .then((d) => {
+        setErr(null);
         setData(d);
-        if (d.today) setDone({ result: d.today, stats: d.stats, community: d.community, placement: d.today.placement });
+        setRound((r) => r + 1);
+        if (d.today) {
+          setDone({ result: d.today, stats: d.stats, community: d.community, placement: d.today.placement });
+          setView('result');
+        } else {
+          setDone(null);
+          setView('play');
+        }
       })
-      .catch(() => setErr('The fog is too thick — could not load the harbor.'));
+      .catch(() => setErr('The fog is too thick. Could not load the harbor.'));
   }, []);
 
-  const onSolved = useCallback((r: { result: DayResult; stats: PlayerStats; community: Community }, placement: Placement) => {
-    setDone({ result: r.result, stats: r.stats, community: r.community, placement });
-  }, []);
+  useEffect(() => load(), [load]);
 
   if (err) return <div className="center fog">{err}</div>;
   if (!data)
@@ -41,7 +50,10 @@ export const App = () => {
       </div>
     );
   if (data.post.kind === 'workshop') return <Workshop username={data.username} />;
-  if (done && replay === 0)
+
+  const canArchive = data.post.kind !== 'ugc';
+  if (view === 'archive') return <Archive onBack={() => setView(done ? 'result' : 'play')} onPick={(d) => load(d)} />;
+  if (view === 'result' && done)
     return (
       <Result
         data={data}
@@ -50,18 +62,19 @@ export const App = () => {
         community={done.community}
         placement={done.placement}
         workshopUrl={data.workshopUrl}
-        onReplay={() => setReplay((r) => r + 1)}
+        onReplay={() => setView('play')}
+        onArchive={canArchive ? () => setView('archive') : undefined}
       />
     );
   return (
     <Play
-      key={replay}
+      key={round + (view === 'play' && done ? 'r' : '')}
       data={data}
       onSolved={(r, p) => {
-        onSolved(r, p);
-        setReplay(0);
+        setDone({ result: r.result, stats: r.stats, community: r.community, placement: p });
+        setView('result');
       }}
-      onBack={done ? () => setReplay(0) : undefined}
+      onBack={done ? () => setView('result') : canArchive ? () => setView('archive') : undefined}
     />
   );
 };

@@ -1,52 +1,19 @@
 import type { Plugin } from 'vite';
-import { boardKey, getCommunity, getResult, getStats, liveStreak, loadPuzzle, publishCustom, submitSolve, todayKey, type Store } from '../src/server/core/game';
+import { boardKey, getArchive, getCommunity, getResult, getStats, liveStreak, loadPuzzle, publishCustom, setClock, submitSolve, todayKey, validDay } from '../src/server/core/game';
+import { makeStore } from './memstore';
 import { validateCustom, solve, type Puzzle } from '../src/shared/puzzle';
 import type { PostKind } from '../src/shared/api';
 
-// In-memory Redis subset
-const kv = new Map<string, string>();
-const hashes = new Map<string, Map<string, string>>();
-const zsets = new Map<string, Map<string, number>>();
-const H = (k: string) => hashes.get(k) ?? (hashes.set(k, new Map()), hashes.get(k)!);
-const Z = (k: string) => zsets.get(k) ?? (zsets.set(k, new Map()), zsets.get(k)!);
-const sorted = (k: string) => [...Z(k).entries()].sort((a, b) => a[1] - b[1]);
-export const store: Store = {
-  get: async (k) => kv.get(k),
-  set: async (k, v) => kv.set(k, v),
-  incrBy: async (k, v) => {
-    const n = Number(kv.get(k) ?? 0) + v;
-    kv.set(k, String(n));
-    return n;
-  },
-  hGetAll: async (k) => Object.fromEntries(H(k)),
-  hSet: async (k, vals) => {
-    for (const [f, v] of Object.entries(vals)) H(k).set(f, v);
-    return Object.keys(vals).length;
-  },
-  hIncrBy: async (k, f, v) => {
-    const n = Number(H(k).get(f) ?? 0) + v;
-    H(k).set(f, String(n));
-    return n;
-  },
-  zAdd: async (k, ...m) => {
-    for (const x of m) Z(k).set(x.member, x.score);
-    return m.length;
-  },
-  zRange: async (k, a, b) => sorted(k).slice(a, b + 1).map(([member, score]) => ({ member, score })),
-  zRank: async (k, m) => {
-    const i = sorted(k).findIndex(([x]) => x === m);
-    return i < 0 ? undefined : i;
-  },
-  zScore: async (k, m) => Z(k).get(m),
-  zCard: async (k) => Z(k).size,
-};
+const store = makeStore();
+if (process.env.LK_TODAY) setClock(() => new Date(`${process.env.LK_TODAY}T12:00:00Z`));
 
 // Synthetic community so the result screen looks alive in the preview (fictional usernames).
 const FAKE = ['tidepool_tess', 'mossy_anchor', 'quietgull', 'brine_and_bread', 'lamp_oil_larry', 'nightferry', 'kelp_cartographer', 'saltwind', 'harbor_owl', 'driftwood_dee', 'pier_nine', 'fogbell'];
-let seeded = false;
+const seeded = new Set<string>();
 async function seed(post: PostKind, n: number) {
-  if (seeded) return;
-  seeded = true;
+  const sk = JSON.stringify(post);
+  if (seeded.has(sk)) return;
+  seeded.add(sk);
   const { puzzle } = await loadPuzzle(store, post);
   const best = solve(puzzle, puzzle.par)!;
   for (let k = 0; k < n; k++) {
@@ -70,7 +37,7 @@ export function mockApi(): Plugin {
         const url = new URL(req.url, 'http://x');
         const ref = new URL(req.headers.referer ?? 'http://x/');
         const mode = ref.searchParams.get('mode') ?? 'daily';
-        const date = ref.searchParams.get('date') ?? todayKey();
+        const date = url.searchParams.get('date') && validDay(url.searchParams.get('date')!) ? url.searchParams.get('date')! : (ref.searchParams.get('date') ?? todayKey());
         const user = ref.searchParams.get('user') ?? 'you_the_keeper';
         const post: PostKind = mode === 'workshop' ? { kind: 'workshop' } : { kind: 'daily', date };
         const body = await new Promise<string>((r) => {
@@ -82,19 +49,22 @@ export function mockApi(): Plugin {
           res.setHeader('content-type', 'application/json');
           res.end(JSON.stringify(o));
         };
-        await seed({ kind: 'daily', date }, Number(ref.searchParams.get('crowd') ?? 37));
-        const key = boardKey(post);
+        const bodyDate = body ? (JSON.parse(body) as { date?: string }).date : undefined;
+        const key = boardKey(bodyDate && validDay(bodyDate) ? { kind: 'daily', date: bodyDate } : post);
+        await seed({ kind: 'daily', date: bodyDate && validDay(bodyDate) ? bodyDate : date }, Number(ref.searchParams.get('crowd') ?? 37));
         if (url.pathname === '/api/init') {
-          const { puzzle, label, dayNumber } = await loadPuzzle(store, post.kind === 'workshop' ? { kind: 'daily', date } : post);
+          const { puzzle, label, dayNumber, author } = await loadPuzzle(store, post.kind === 'workshop' ? { kind: 'daily', date } : post);
           const stats = await getStats(store, user);
-          return json({ type: 'init', post, dayNumber, label, puzzle, username: user, stats: liveStreak(stats, todayKey()), today: await getResult(store, key, user), community: await getCommunity(store, key), workshopUrl: 'https://www.reddit.com/r/lightkeeper/' });
+          return json({ type: 'init', post, dayNumber, label, author, date: url.searchParams.get('date') ?? undefined, puzzle, username: user, stats: liveStreak(stats, todayKey()), today: await getResult(store, key, user), community: await getCommunity(store, key), workshopUrl: 'https://www.reddit.com/r/lightkeeper/' });
         }
         if (url.pathname === '/api/solve') {
           const b = JSON.parse(body);
-          const r = await submitSolve(store, post, user, b.placement, b.ms);
+          const sp: PostKind = b.date && validDay(b.date) ? { kind: 'daily', date: b.date } : post;
+          const r = await submitSolve(store, sp, user, b.placement, b.ms);
           if (!r.ok) return json({ type: 'rejected', reason: r.reason });
           return json({ type: 'solved', result: r.result, stats: r.stats, community: await getCommunity(store, key), improved: r.improved });
         }
+        if (url.pathname === '/api/archive') return json({ type: 'archive', entries: await getArchive(store, user) });
         if (url.pathname === '/api/share') return json({ type: 'shared' });
         if (url.pathname === '/api/validate') return json(validateCustom(JSON.parse(body).puzzle as Puzzle));
         if (url.pathname === '/api/publish') {
