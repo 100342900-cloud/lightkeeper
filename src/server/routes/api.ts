@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import { context, redis, reddit } from '@devvit/web/server';
 import type { ArchiveResponse, InitResponse, PostKind, PublishRequest, PublishResponse, ShareRequest, ShareResponse, SolveRequest, SolveResponse, ValidateResponse } from '../../shared/api';
-import { boardKey, flairText, getArchive, getCommunity, getResult, getStats, liveStreak, loadPuzzle, previewSolve, publishCustom, submitSolve, todayKey, validDay, type Store } from '../core/game';
+import { boardKey, flairText, getArchive, getCommunity, getResult, getStats, isPreview, liveStreak, loadPuzzle, previewSolve, publishCustom, submitSolve, todayKey, validDay, type Store } from '../core/game';
 import { validateCustom, type Puzzle } from '../../shared/puzzle';
 
 export const api = new Hono();
@@ -15,7 +15,10 @@ const postKind = (): PostKind => {
   const d = (context.postData ?? {}) as Record<string, unknown>;
   if (d.kind === 'ugc' && typeof d.key === 'string') return { kind: 'ugc', key: d.key };
   if (d.kind === 'workshop') return { kind: 'workshop' };
-  if (d.kind === 'daily' && typeof d.date === 'string') return { kind: 'daily', date: d.date };
+  if (d.kind === 'daily' && typeof d.date === 'string') {
+    const preview = d.preview === true;
+    return preview ? { kind: 'daily', date: d.date, preview: true } : { kind: 'daily', date: d.date };
+  }
   return { kind: 'daily', date: todayKey() };
 };
 
@@ -59,7 +62,7 @@ api.post('/solve', async (c) => {
   }
   const res = await submitSolve(store, post, username, body.placement ?? {}, Number(body.ms) || 0);
   if (!res.ok) return c.json<SolveResponse>({ type: 'rejected', reason: res.reason });
-  if (res.firstToday && context.subredditName) {
+  if (res.firstToday && context.subredditName && !isPreview(post)) {
     // reward the habit, not the grind: flair shows the streak
     await reddit
       .setUserFlair({ subredditName: context.subredditName, username, text: flairText(res.stats), backgroundColor: '#14213d', textColor: 'light' })
@@ -79,6 +82,7 @@ api.post('/share', async (c) => {
   if (!context.postId) return c.json<ShareResponse>({ type: 'error', reason: 'No post' });
   try {
     const comment = await reddit.submitComment({ id: context.postId, text: String(text).slice(0, 500), runAs: 'USER' });
+    console.log('share ok', context.postId, comment.id, comment.permalink);
     return c.json<ShareResponse>({ type: 'shared', commentUrl: comment.permalink });
   } catch (e) {
     console.error('share failed', e);

@@ -31,8 +31,16 @@ export const HARBOR_GOAL = 100;
 
 const scoreOf = (mirrors: number, ms: number) => mirrors * 1e9 + Math.min(ms, 999_999_999);
 
+export function isPreview(post: PostKind): boolean {
+  // Moderator preview posts (and any future-dated daily) must never touch stats / streak / flair / boards.
+  if (post.kind !== 'daily') return false;
+  if (post.preview) return true;
+  return post.date > todayKey();
+}
+
 export function boardKey(post: PostKind): string {
-  return post.kind === 'daily' ? `day:${post.date}` : post.kind === 'ugc' ? `ugc:${post.key}` : 'workshop';
+  if (post.kind === 'daily') return isPreview(post) ? `demo:${post.date}` : `day:${post.date}`;
+  return post.kind === 'ugc' ? `ugc:${post.key}` : 'workshop';
 }
 
 type DayMeta = { label: string; author?: string; ugcKey?: string };
@@ -85,7 +93,7 @@ export async function loadPuzzle(store: Store, post: PostKind): Promise<{ puzzle
     const puzzle = JSON.parse(raw) as Puzzle;
     return { puzzle, label: "Keeper's Challenge", dayNumber: 0, ...(puzzle.author ? { author: puzzle.author } : {}) };
   }
-  const date = post.kind === 'daily' ? post.date : todayKey();
+  const date = post.kind === 'daily' ? post.date : todayKey(); // preview posts also carry a date
   const { puzzle, meta } = await dayPuzzle(store, date);
   return { puzzle, label: meta.label, dayNumber: dayNumber(date), ...(meta.author ? { author: meta.author } : {}) };
 }
@@ -170,6 +178,13 @@ export async function submitSolve(
 ): Promise<{ ok: false; reason: string } | { ok: true; result: DayResult; stats: PlayerStats; improved: boolean; firstToday: boolean }> {
   const { puzzle } = await loadPuzzle(store, post);
   if (!isSolved(puzzle, placement)) return { ok: false, reason: 'Some lanterns are still dark.' };
+  // Preview / future-dated posts: verify the solve for the UI, but write nothing.
+  if (isPreview(post)) {
+    const mirrors = Object.keys(placement).length;
+    const safeMs = Math.max(1000, Math.min(Math.round(ms), 24 * 3600 * 1000));
+    const result: DayResult = { mirrors, ms: safeMs, stars: starsFor(puzzle.par, mirrors), rank: 0, placement };
+    return { ok: true, result, stats: await getStats(store, user), improved: false, firstToday: false };
+  }
   const key = boardKey(post);
   const mirrors = Object.keys(placement).length;
   const safeMs = Math.max(1000, Math.min(Math.round(ms), 24 * 3600 * 1000));

@@ -115,3 +115,24 @@ test('guest preview verifies but saves nothing; all three star tiers are reachab
   const bad = await previewSolve(s, { kind: 'daily', date: '2026-12-03' }, {}, 8000);
   assert.equal(bad.ok, false);
 });
+
+test('preview plays never touch stats, streak, or the real day board', async () => {
+  const s = makeStore();
+  at('2026-12-01');
+  await solveDay(s, '2026-12-01', 'ann');
+  const before = await getStats(s, 'ann');
+  assert.equal(before.played, 1);
+  const { puzzle } = await dayPuzzle(s, '2026-12-03');
+  const sol = solve(puzzle, puzzle.par)!;
+  // future-dated (no preview flag) — still isolated
+  const r1 = await submitSolve(s, { kind: 'daily', date: '2026-12-03' }, 'ann', sol, 9000);
+  assert.ok(r1.ok && r1.firstToday === false);
+  assert.equal((await getStats(s, 'ann')).played, 1);
+  assert.equal(await s.zCard('day:2026-12-03:board'), 0);
+  // explicit preview flag on a past date — use that day's own solution
+  const { puzzle: p1 } = await dayPuzzle(s, '2026-12-01');
+  const r2 = await submitSolve(s, { kind: 'daily', date: '2026-12-01', preview: true }, 'ann', solve(p1, p1.par)!, 9000);
+  assert.ok(r2.ok);
+  assert.equal((await getStats(s, 'ann')).played, 1);
+  assert.equal(await s.zCard('demo:2026-12-01:board'), 0);
+});

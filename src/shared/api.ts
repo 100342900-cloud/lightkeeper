@@ -1,6 +1,9 @@
 import type { Puzzle, Placement, Stars } from './puzzle';
 
-export type PostKind = { kind: 'daily'; date: string } | { kind: 'ugc'; key: string } | { kind: 'workshop' };
+export type PostKind =
+  | { kind: 'daily'; date: string; preview?: boolean }
+  | { kind: 'ugc'; key: string }
+  | { kind: 'workshop' };
 
 export type PlayerStats = {
   streak: number;

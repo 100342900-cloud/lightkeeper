@@ -45,8 +45,9 @@ export const createPreviewPost = async (date: string) => {
   const post = await reddit.submitCustomPost({
     title: `Lightkeeper №${dayNumber(date)} · ${meta.label}${meta.author ? ` (harbor by u/${meta.author})` : ''} · preview of ${prettyDate(date)}`,
     entry: 'default',
-    postData: { kind: 'daily', date },
+    postData: { kind: 'daily', date, preview: true },
     textFallback: { text: `Preview of the Lightkeeper harbor for ${prettyDate(date)}. Open this post on new Reddit or the app to play.` },
   });
+  await redis.set(`preview-post:${post.id}`, date);
   return { id: post.id };
 };
